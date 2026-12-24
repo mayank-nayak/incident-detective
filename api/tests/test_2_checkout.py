@@ -41,6 +41,12 @@ def test_bad_input_is_422(client, payload):
     assert client.post("/checkout", json=payload).status_code == 422
 
 
+def test_same_product_listed_twice(client, db):
+    before = stock(db, 1)
+    assert buy(client, (1, 1), (1, 2)).status_code == 201
+    assert stock(db, 1) == before - 3
+
+
 def test_unknown_product_is_404(client, db):
     before = stock(db, 1)
     assert buy(client, (1, 1), (999, 1)).status_code == 404
@@ -70,21 +76,21 @@ def check_failed_payment(settings, seconds):
         db.close()
 
 
-def test_provider_down_is_502(tmp_path):
+def test_provider_down_is_502(data_dir):
     with socket.socket() as unused:
         unused.bind(("127.0.0.1", 0))  # bound but not listening, so connections are refused
         url = f"http://127.0.0.1:{unused.getsockname()[1]}"
-        check_failed_payment(Settings(data_dir=tmp_path, payment_url=url), seconds=5)
+        check_failed_payment(Settings(data_dir=data_dir, payment_url=url), seconds=5)
 
 
-def test_provider_that_never_answers_is_502(tmp_path):
+def test_provider_that_never_answers_is_502(data_dir):
     with socket.socket() as silent:
         silent.bind(("127.0.0.1", 0))
         silent.listen()
         url = f"http://127.0.0.1:{silent.getsockname()[1]}"
-        check_failed_payment(Settings(data_dir=tmp_path, payment_url=url), seconds=5)
+        check_failed_payment(Settings(data_dir=data_dir, payment_url=url), seconds=5)
 
 
-def test_provider_error_is_502(tmp_path, payment_url):
-    settings = Settings(data_dir=tmp_path, payment_url=f"{payment_url}/wrong")  # answers 404
+def test_provider_error_is_502(data_dir, payment_url):
+    settings = Settings(data_dir=data_dir, payment_url=f"{payment_url}/wrong")  # answers 404
     check_failed_payment(settings, seconds=5)
