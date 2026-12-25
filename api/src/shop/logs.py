@@ -1,5 +1,8 @@
-"""Part 3: structured logs. Steps are in docs/day-1.md."""
+"""Structured logs: one JSON object per line."""
 
+import json
+import threading
+from datetime import UTC, datetime
 from pathlib import Path
 
 
@@ -8,7 +11,13 @@ class EventLog:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._lock = threading.Lock()
 
     def write(self, level: str, event: str, **fields: object) -> None:
-        # Does nothing until you write part 3.
-        pass
+        entry = {"ts": datetime.now(UTC).isoformat(), "level": level, "event": event, **fields}
+        line = json.dumps(entry)
+        # Requests run in several threads. The lock keeps their lines from mixing.
+        with self._lock:
+            with self.path.open("a") as file:
+                file.write(line + "\n")
+            print(line, flush=True)

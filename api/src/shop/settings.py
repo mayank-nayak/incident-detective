@@ -1,7 +1,7 @@
 """Everything that can differ between two copies of the shop.
 
-On day 2 several copies run at once, so nothing here is a global: each app is
-created with its own Settings.
+Several copies run at once when incidents are made, so nothing here is a global.
+Each app is created with its own Settings.
 """
 
 import os
@@ -14,6 +14,7 @@ class Settings:
     data_dir: Path = Path("data")
     payment_url: str = "http://127.0.0.1:9100"
     pool_size: int = 5
+    metrics_window_seconds: float = 60
 
     @property
     def db_path(self) -> Path:
@@ -28,4 +29,5 @@ class Settings:
         return cls(
             data_dir=Path(os.environ.get("SHOP_DATA_DIR", "data")),
             payment_url=os.environ.get("PAYMENT_URL", "http://127.0.0.1:9100"),
+            metrics_window_seconds=float(os.environ.get("METRICS_WINDOW_SECONDS", "60")),
         )

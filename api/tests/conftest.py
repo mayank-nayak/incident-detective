@@ -1,4 +1,5 @@
 import json
+import shutil
 import socket
 import sqlite3
 import threading
@@ -10,6 +11,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from shop.db import prepare_database
 from shop.main import create_app
 from shop.payment_provider import app as payment_app
 from shop.settings import Settings
@@ -30,9 +32,23 @@ def payment_url() -> Iterator[str]:
     thread.join(timeout=5)
 
 
+@pytest.fixture(scope="session")
+def filled_database(tmp_path_factory):
+    """Creating the sample data takes seconds, so do it once and copy the file."""
+    path = tmp_path_factory.mktemp("filled") / "shop.db"
+    prepare_database(path)
+    return path
+
+
 @pytest.fixture
-def settings(tmp_path, payment_url) -> Settings:
-    return Settings(data_dir=tmp_path, payment_url=payment_url)
+def data_dir(tmp_path, filled_database):
+    shutil.copy(filled_database, tmp_path)
+    return tmp_path
+
+
+@pytest.fixture
+def settings(data_dir, payment_url) -> Settings:
+    return Settings(data_dir=data_dir, payment_url=payment_url)
 
 
 @pytest.fixture
